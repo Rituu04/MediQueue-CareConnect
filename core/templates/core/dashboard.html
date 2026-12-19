@@ -1,0 +1,236 @@
+{% extends "core/base.html" %}
+{% block title %}Patient Dashboard — MediQueue{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <!-- Left Column: Live Token Booking & Auto-Refreshing Queue -->
+  <div class="col-lg-5">
+    <div class="mq-card p-4 mb-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="mb-0 fw-semibold">Book Live Clinic Token</h5>
+        <span class="badge token-badge px-3 py-2 rounded-pill" id="live-token-badge">
+          Current: #--
+        </span>
+      </div>
+
+      <form method="post" action="{% url 'core:book_token' %}">
+        {% csrf_token %}
+        <div class="mb-3">
+          <label class="form-label small fw-medium">Select Verified Clinic</label>
+          <select name="clinic_id" id="clinic-select" class="form-select" required>
+            <option value="">-- Choose Clinic --</option>
+            {% for c in clinics %}
+            <option value="{{ c.id }}" data-current="{{ c.current_token }}" data-open="{{ c.is_open }}">
+              {{ c.name }} ({{ c.area }}) — {{ c.specialty }}
+            </option>
+            {% empty %}
+            <option value="" disabled>No verified clinics yet</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label small fw-medium">Patient Name</label>
+          <input type="text" name="patient_name" class="form-control" placeholder="Enter patient name" required>
+        </div>
+
+        <button type="submit" class="btn btn-mq-primary w-100 fw-medium">
+          Get Live Token Number
+        </button>
+      </form>
+
+      <div class="mt-3 pt-3 border-top small text-secondary" id="live-queue-meta">
+        Select a clinic to track live queue status (auto-refreshes every 5s).
+      </div>
+    </div>
+
+    <!-- Recent Token Bookings -->
+    <div class="mq-card p-4">
+      <h6 class="fw-semibold mb-3">Recent Token Bookings</h6>
+      <div class="list-group list-group-flush small">
+        {% for b in recent_bookings %}
+        <div class="list-group-item px-0 d-flex justify-content-between align-items-center">
+          <div>
+            <span class="fw-semibold">#{{ b.token_number }}</span>
+            {% if b.is_emergency %}
+            <span class="badge bg-danger ms-1">EMERGENCY</span>
+            {% endif %}
+            <div class="text-secondary">{{ b.patient_name }} · {{ b.clinic.name }}</div>
+          </div>
+          <span class="badge bg-light text-dark border">{{ b.get_status_display }}</span>
+        </div>
+        {% empty %}
+        <div class="text-secondary">No tokens booked yet.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Column: Emergency Medicine, Blood & Equipment Finder + 1-Hr Hold -->
+  <div class="col-lg-7">
+    <div class="mq-card p-4 mb-4">
+      <h5 class="fw-semibold mb-3">Emergency Medicine, Blood &amp; Equipment Finder</h5>
+
+      <form method="get" class="row g-2 mb-3">
+        <div class="col-md-5">
+          <input type="text" name="q" value="{{ query }}" class="form-control"
+            placeholder="Search medicine, O-, A+, store...">
+        </div>
+        <div class="col-md-3">
+          <input type="text" name="area" value="{{ area_filter }}" class="form-control"
+            placeholder="Area (e.g. Navrangpura)">
+        </div>
+        <div class="col-md-2">
+          <select name="type" class="form-select">
+            <option value="">All Types</option>
+            <option value="MEDICINE" {% if type_filter == "MEDICINE" %}selected{% endif %}>Medicine</option>
+            <option value="BLOOD" {% if type_filter == "BLOOD" %}selected{% endif %}>Blood</option>
+            <option value="EQUIPMENT" {% if type_filter == "EQUIPMENT" %}selected{% endif %}>Equipment</option>
+          </select>
+        </div>
+        <div class="col-md-2 d-grid">
+          <button type="submit" class="btn btn-mq-primary">Search</button>
+        </div>
+      </form>
+
+      <div class="table-responsive">
+        <table class="table table-hover align-middle small mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>Item / Group</th>
+              <th>Store &amp; Area</th>
+              <th>Stock</th>
+              <th>Price</th>
+              <th style="min-width: 210px;">1-Hour Hold</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in stock_items %}
+            <tr>
+              <td>
+                <div class="fw-semibold">{{ item.item_name }}</div>
+                <span class="badge bg-light text-dark border">
+                  {{ item.get_item_type_display }}{% if item.blood_group %} · {{ item.blood_group }}{% endif %}
+                </span>
+              </td>
+              <td>
+                <div class="fw-medium">{{ item.store_name }}</div>
+                <div class="text-secondary">{{ item.area }}</div>
+              </td>
+              <td>
+                {% if item.available_units > 0 %}
+                <span class="badge bg-success-subtle text-success border border-success-subtle">
+                  {{ item.available_units }} left
+                </span>
+                {% else %}
+                <span class="badge bg-secondary-subtle text-secondary">Out</span>
+                {% endif %}
+              </td>
+              <td>₹{{ item.price }}</td>
+              <td>
+                {% if item.available_units > 0 %}
+                <form method="post" action="{% url 'core:reserve_stock' item.id %}" class="d-flex gap-1">
+                  {% csrf_token %}
+                  <input type="text" name="patient_name" class="form-control form-control-sm" placeholder="Your name"
+                    required>
+                  <input type="number" name="quantity" value="1" min="1" max="{{ item.available_units }}"
+                    class="form-control form-control-sm" style="width: 62px;">
+                  <button type="submit" class="btn btn-sm btn-outline-primary">Hold</button>
+                </form>
+                {% else %}
+                <span class="text-muted">Unavailable</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% empty %}
+            <tr>
+              <td colspan="5" class="text-center text-secondary py-4">
+                No verified stock items match your filter.
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Active & Recent Reservations with 1-Hour Pickup Code -->
+    <div class="mq-card p-4">
+      <h6 class="fw-semibold mb-3">Recent 1-Hour Pickup Reservations</h6>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle small mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>Pickup Code</th>
+              <th>Patient</th>
+              <th>Item</th>
+              <th>Qty</th>
+              <th>Expires At</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in recent_reservations %}
+            <tr>
+              <td class="fw-bold text-primary">{{ r.pickup_code }}</td>
+              <td>{{ r.patient_name }}</td>
+              <td>{{ r.stock_item.item_name }}</td>
+              <td>{{ r.quantity }}</td>
+              <td>{{ r.expires_at|date:"h:i A" }}</td>
+              <td><span class="badge bg-info-subtle text-dark">{{ r.get_status_display }}</span></td>
+            </tr>
+            {% empty %}
+            <tr>
+              <td colspan="6" class="text-center text-secondary py-3">No reservations yet.</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (function () {
+    const selectEl = document.getElementById("clinic-select");
+    const badgeEl = document.getElementById("live-token-badge");
+    const metaEl = document.getElementById("live-queue-meta");
+
+    async function refreshLiveQueue() {
+      const clinicId = selectEl.value;
+      if (!clinicId) {
+        badgeEl.textContent = "Current: #--";
+        metaEl.textContent = "Select a clinic to track live queue status (auto-refreshes every 5s).";
+        return;
+      }
+      try {
+        const resp = await fetch(`/live-queue/${clinicId}/`, {
+          headers: { "X-Requested-With": "XMLHttpRequest" }
+        });
+        if (!resp.ok) return;
+        const data = await resp.json();
+
+        badgeEl.textContent = `Current: #${data.current_token}`;
+        const opt = selectEl.querySelector(`option[value="${clinicId}"]`);
+        if (opt) opt.dataset.current = data.current_token;
+
+        const statusText = data.is_open ? "Open" : "Closed / On Break";
+        const waitCount = data.waiting_bookings.length;
+        metaEl.innerHTML = `
+          <strong>${data.clinic_name}</strong> · Status: <strong>${statusText}</strong> ·
+          Avg/patient: <strong>${data.avg_wait_mins}m</strong> · Waiting: <strong>${waitCount}</strong>
+        `;
+      } catch (err) {
+        // Ignore transient polling errors
+      }
+    }
+
+    selectEl.addEventListener("change", refreshLiveQueue);
+    refreshLiveQueue();
+    setInterval(refreshLiveQueue, 5000);
+  })();
+</script>
+{% endblock %}

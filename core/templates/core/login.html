@@ -1,0 +1,27 @@
+{% extends "core/base.html" %}
+{% block title %}Login — MediQueue{% endblock %}
+{% block content %}
+<div class="row justify-content-center py-4">
+  <div class="col-md-5">
+    <div class="mq-card p-4">
+      <h4 class="fw-semibold mb-1">Sign in to MediQueue</h4>
+      <p class="text-secondary small mb-4">Access your Patient, Clinic, Pharmacy, or Admin dashboard.</p>
+      <form method="post">
+        {% csrf_token %}
+        <div class="mb-3">
+          <label class="form-label small fw-medium">Username</label>
+          <input type="text" name="username" class="form-control" required>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-medium">Password</label>
+          <input type="password" name="password" class="form-control" required>
+        </div>
+        <button type="submit" class="btn btn-mq-primary w-100 fw-medium">Login</button>
+      </form>
+      <div class="text-center small mt-3 text-secondary">
+        New user? <a href="{% url 'core:register' %}">Create an account</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,184 @@
+{% extends "core/base.html" %}
+{% block title %}Pharmacy &amp; Blood Bank Panel — MediQueue{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+  <h4 class="fw-semibold mb-1">Pharmacy &amp; Blood Bank Stock Panel</h4>
+  <p class="text-secondary small mb-0">Update medicine, blood group, and equipment stock or process 1-hour pickup
+    reservations.</p>
+</div>
+
+<div class="row g-4">
+  <!-- Add New Stock Item Form -->
+  <div class="col-lg-4">
+    <div class="mq-card p-4">
+      <h5 class="fw-semibold mb-3">Add Stock Item</h5>
+      <form method="post" action="{% url 'core:add_stock_item' %}">
+        {% csrf_token %}
+        <div class="mb-2">
+          <label class="form-label small fw-medium">Pharmacy / Blood Bank Name</label>
+          <input type="text" name="store_name" class="form-control form-control-sm" placeholder="e.g. LifeCare Pharmacy"
+            required>
+        </div>
+
+        <div class="mb-2">
+          <label class="form-label small fw-medium">Area</label>
+          <input type="text" name="area" class="form-control form-control-sm" placeholder="e.g. Navrangpura" required>
+        </div>
+
+        <div class="mb-2">
+          <label class="form-label small fw-medium">Category</label>
+          <select name="item_type" class="form-select form-select-sm" required>
+            <option value="MEDICINE">Medicine</option>
+            <option value="BLOOD">Blood</option>
+            <option value="EQUIPMENT">Equipment</option>
+          </select>
+        </div>
+
+        <div class="mb-2">
+          <label class="form-label small fw-medium">Item / Unit Name</label>
+          <input type="text" name="item_name" class="form-control form-control-sm"
+            placeholder="e.g. Insulin Glargine or O- Whole Blood" required>
+        </div>
+
+        <div class="mb-2">
+          <label class="form-label small fw-medium">Blood Group (if Blood)</label>
+          <select name="blood_group" class="form-select form-select-sm">
+            <option value="">-- Optional --</option>
+            <option value="A+">A+</option>
+            <option value="A-">A-</option>
+            <option value="B+">B+</option>
+            <option value="B-">B-</option>
+            <option value="O+">O+</option>
+            <option value="O-">O-</option>
+            <option value="AB+">AB+</option>
+            <option value="AB-">AB-</option>
+          </select>
+        </div>
+
+        <div class="row g-2 mb-3">
+          <div class="col-6">
+            <label class="form-label small fw-medium">Units</label>
+            <input type="number" name="available_units" value="10" min="0" class="form-control form-control-sm"
+              required>
+          </div>
+          <div class="col-6">
+            <label class="form-label small fw-medium">Price (₹)</label>
+            <input type="number" step="0.01" name="price" value="0.00" min="0" class="form-control form-control-sm">
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-mq-primary btn-sm w-100 fw-medium">
+          Add to Inventory
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Stock Inventory & Reservations -->
+  <div class="col-lg-8">
+    <div class="mq-card p-4 mb-4">
+      <h5 class="fw-semibold mb-3">Current Stock Inventory</h5>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle small mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>Item</th>
+              <th>Store &amp; Area</th>
+              <th>Units</th>
+              <th>Verified</th>
+              <th>Adjust</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for s in stocks %}
+            <tr>
+              <td>
+                <div class="fw-semibold">{{ s.item_name }}</div>
+                <span class="badge bg-light text-dark border">
+                  {{ s.get_item_type_display }}{% if s.blood_group %} · {{ s.blood_group }}{% endif %}
+                </span>
+              </td>
+              <td>{{ s.store_name }} <span class="text-secondary">({{ s.area }})</span></td>
+              <td class="fw-bold">{{ s.available_units }}</td>
+              <td>
+                {% if s.is_verified %}
+                <span class="badge bg-success-subtle text-success">Verified</span>
+                {% else %}
+                <span class="badge bg-warning-subtle text-dark">Pending</span>
+                {% endif %}
+              </td>
+              <td>
+                <div class="d-flex gap-1">
+                  <form method="post" action="{% url 'core:adjust_stock' s.id 'inc' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-sm btn-outline-success">+</button>
+                  </form>
+                  <form method="post" action="{% url 'core:adjust_stock' s.id 'dec' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-sm btn-outline-danger">-</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+            {% empty %}
+            <tr>
+              <td colspan="5" class="text-center text-secondary py-3">No stock items added yet.</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="mq-card p-4">
+      <h5 class="fw-semibold mb-3">1-Hour Pickup Reservations</h5>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle small mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>Code</th>
+              <th>Patient</th>
+              <th>Item</th>
+              <th>Qty</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in reservations %}
+            <tr>
+              <td class="fw-bold text-primary">{{ r.pickup_code }}</td>
+              <td>{{ r.patient_name }}</td>
+              <td>{{ r.stock_item.item_name }}</td>
+              <td>{{ r.quantity }}</td>
+              <td><span class="badge bg-light text-dark border">{{ r.get_status_display }}</span></td>
+              <td>
+                {% if r.status == "RESERVED" %}
+                <div class="d-flex gap-1">
+                  <form method="post" action="{% url 'core:handle_reservation' r.id 'pickup' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-sm btn-success">Picked Up</button>
+                  </form>
+                  <form method="post" action="{% url 'core:handle_reservation' r.id 'cancel' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-sm btn-outline-danger">Cancel</button>
+                  </form>
+                </div>
+                {% else %}
+                <span class="text-secondary">—</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% empty %}
+            <tr>
+              <td colspan="6" class="text-center text-secondary py-3">No reservations yet.</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

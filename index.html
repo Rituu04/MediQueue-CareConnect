@@ -1,0 +1,1311 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MediQueue (CareConnect) — Smart Queue & Emergency HealthTech</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+    rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            medblue: {
+              50: '#f0f9ff',
+              100: '#e0f2fe',
+              500: '#0ea5e9',
+              600: '#0284c7',
+              700: '#0369a1',
+              800: '#075985',
+            },
+            medteal: {
+              50: '#f0fdfa',
+              100: '#ccfbf1',
+              500: '#14b8a6',
+              600: '#0d9488',
+              700: '#0f766e',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+
+    .pulse-dot {
+      animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+
+    @keyframes pulse {
+
+      0%,
+      100% {
+        opacity: 1;
+        transform: scale(1);
+      }
+
+      50% {
+        opacity: 0.4;
+        transform: scale(0.85);
+      }
+    }
+
+    .fade-in {
+      animation: fadeIn 0.25s ease-out;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Custom scrollbar for clean tables */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-900">
+
+  <!-- Persistent Top Navigation Bar -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-wrap items-center justify-between gap-3 py-3">
+        <!-- Brand Logo -->
+        <div class="flex items-center gap-3">
+          <div
+            class="w-10 h-10 rounded-xl bg-gradient-to-br from-medblue-600 to-medteal-600 flex items-center justify-center text-white shadow-sm">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24"
+              stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="text-lg font-extrabold tracking-tight text-slate-900">MediQueue</h1>
+              <span
+                class="hidden sm:inline-block text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-medteal-50 text-medteal-700 border border-medteal-100">CareConnect</span>
+            </div>
+            <p class="text-[11px] text-slate-500 -mt-0.5">Live Clinic Queue &bull; Emergency Meds & Blood</p>
+          </div>
+        </div>
+
+        <!-- Active Role Badge & Role Switcher -->
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="hidden lg:inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 mr-1">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 pulse-dot"></span>
+            Demo Role:
+          </span>
+          <div id="role-switcher"
+            class="inline-flex flex-wrap items-center bg-slate-100 p-1 rounded-xl border border-slate-200 gap-1">
+            <button data-role="patient" onclick="switchRole('patient')"
+              class="role-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all">
+              Patient
+            </button>
+            <button data-role="clinic" onclick="switchRole('clinic')"
+              class="role-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all">
+              Clinic / Doctor
+            </button>
+            <button data-role="pharmacy" onclick="switchRole('pharmacy')"
+              class="role-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all">
+              Pharmacy & Blood
+            </button>
+            <button data-role="admin" onclick="switchRole('admin')"
+              class="role-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all">
+              Admin
+            </button>
+          </div>
+
+          <button onclick="resetDemoData()" title="Restore all sample data"
+            class="ml-1 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 bg-white border border-slate-200 hover:bg-slate-50 hover:text-medblue-700 hover:border-medblue-200 transition-all shadow-sm">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24"
+              stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round"
+                d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            <span class="hidden sm:inline">Reset Demo Data</span>
+            <span class="sm:hidden">Reset</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <!-- Role Context Banner -->
+    <div id="role-banner" class="mb-6"></div>
+
+    <!-- Dynamic View Container -->
+    <div id="app-content" class="fade-in"></div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-200 bg-white mt-12">
+    <div
+      class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <p><strong class="text-slate-700">MediQueue (CareConnect)</strong> &mdash; 4th Sem Academic Project &
+        Entrepreneurship Pitch Demo</p>
+      <p>Sample Data Region: Ahmedabad, Gujarat &bull; Stored locally via browser localStorage</p>
+    </div>
+  </footer>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container"
+    class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Modal Container -->
+  <div id="modal-overlay"
+    class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div id="modal-card"
+      class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md overflow-hidden fade-in"></div>
+  </div>
+
+  <!-- Application Script -->
+  <script>
+    const STORAGE_KEY = 'mediqueue_careconnect_v1';
+
+    const AREAS = ['All Areas', 'Navrangpura', 'Satellite', 'Vastrapur', 'CG Road', 'Maninagar'];
+    const BLOOD_GROUPS = ['A+', 'A-', 'B+', 'B-', 'O+', 'O-', 'AB+', 'AB-'];
+    const QUICK_MEDS = ['Paracetamol 650', 'Insulin Glargine', 'Amoxicillin 500', 'Ofloxacin 200', 'Azithromycin 500', 'ORS Electrolyte'];
+
+    // Default realistic Ahmedabad demo dataset
+    function getInitialData() {
+      const now = Date.now();
+      return {
+        currentRole: 'patient',
+        selectedClinicId: 'c1',
+        patientName: 'Ritu Soni',
+        patientTab: 'clinics', // clinics | finder | reservations
+        finderMode: 'medicines', // medicines | blood
+        pharmacyTab: 'medicines', // medicines | blood
+        clinics: [
+          {
+            id: 'c1',
+            name: 'Apollo Family Clinic',
+            doctor: 'Dr. Mehta (MD)',
+            specialty: 'General Physician',
+            area: 'Navrangpura',
+            address: 'Near Commerce Six Roads, Navrangpura',
+            phone: '+91 98250 11223',
+            status: 'Open', // Open | On Break | Closed
+            avgMinutes: 10,
+            currentToken: 4,
+            nextIssueToken: 9,
+            verified: true
+          },
+          {
+            id: 'c2',
+            name: 'CarePlus Heart & Sugar Center',
+            doctor: 'Dr. Neha Shah',
+            specialty: 'Cardiologist & Diabetologist',
+            area: 'Satellite',
+            address: '100 Feet Anand Nagar Rd, Satellite',
+            phone: '+91 98250 44556',
+            status: 'Open',
+            avgMinutes: 15,
+            currentToken: 2,
+            nextIssueToken: 5,
+            verified: true
+          },
+          {
+            id: 'c3',
+            name: 'Vastrapur Kids & Care Clinic',
+            doctor: 'Dr. Rohan Patel',
+            specialty: 'Pediatrician',
+            area: 'Vastrapur',
+            address: 'Opposite Vastrapur Lake, Ahmedabad',
+            phone: '+91 98250 77889',
+            status: 'On Break',
+            avgMinutes: 12,
+            currentToken: 6,
+            nextIssueToken: 8,
+            verified: true
+          },
+          {
+            id: 'c4',
+            name: 'CG Road Ortho & Spine Care',
+            doctor: 'Dr. Vikram Desai',
+            specialty: 'Orthopedic',
+            area: 'CG Road',
+            address: 'Swastik Cross Road, CG Road',
+            phone: '+91 98250 99001',
+            status: 'Open',
+            avgMinutes: 12,
+            currentToken: 3,
+            nextIssueToken: 5,
+            verified: true
+          },
+          {
+            id: 'c5',
+            name: 'Maninagar Wellness Polyclinic',
+            doctor: 'Dr. Kavita Joshi',
+            specialty: 'General Physician',
+            area: 'Maninagar',
+            address: 'Near Rambaug Cross Rd, Maninagar',
+            phone: '+91 98980 33445',
+            status: 'Open',
+            avgMinutes: 10,
+            currentToken: 0,
+            nextIssueToken: 1,
+            verified: false // Pending Admin Approval
+          }
+        ],
+        tokens: [
+          { id: 't1', clinicId: 'c1', tokenNo: 4, patientName: 'Sureshbhai Patel', isEmergency: false, status: 'serving', bookedAt: '12:45 PM', isMine: false },
+          { id: 't2', clinicId: 'c1', tokenNo: 5, patientName: 'Ananya Verma', isEmergency: false, status: 'waiting', bookedAt: '12:52 PM', isMine: false },
+          { id: 't3', clinicId: 'c1', tokenNo: 6, patientName: 'Ritu Soni', isEmergency: false, status: 'waiting', bookedAt: '01:02 PM', isMine: true },
+          { id: 't4', clinicId: 'c1', tokenNo: 7, patientName: 'Karan Chauhan', isEmergency: false, status: 'waiting', bookedAt: '01:08 PM', isMine: false },
+          { id: 't5', clinicId: 'c1', tokenNo: 8, patientName: 'Priya Nair', isEmergency: false, status: 'waiting', bookedAt: '01:15 PM', isMine: false },
+          { id: 't6', clinicId: 'c2', tokenNo: 2, patientName: 'Manish Trivedi', isEmergency: false, status: 'serving', bookedAt: '12:40 PM', isMine: false },
+          { id: 't7', clinicId: 'c2', tokenNo: 3, patientName: 'Hetal Bhatt', isEmergency: false, status: 'waiting', bookedAt: '01:00 PM', isMine: false },
+          { id: 't8', clinicId: 'c2', tokenNo: 4, patientName: 'Devansh Mehta', isEmergency: false, status: 'waiting', bookedAt: '01:12 PM', isMine: false },
+          { id: 't9', clinicId: 'c1', tokenNo: 3, patientName: 'Nitin Solanki', isEmergency: false, status: 'completed', bookedAt: '12:20 PM', isMine: false },
+          { id: 't10', clinicId: 'c1', tokenNo: 2, patientName: 'Meera Joshi', isEmergency: false, status: 'completed', bookedAt: '12:10 PM', isMine: false },
+          { id: 't11', clinicId: 'c4', tokenNo: 4, patientName: 'Arjun Rana', isEmergency: false, status: 'waiting', bookedAt: '01:10 PM', isMine: false }
+        ],
+        pharmacies: [
+          { id: 'p1', name: 'Apollo Pharmacy 24x7', type: 'Pharmacy', area: 'Navrangpura', phone: '+91 79 2640 1122', verified: true },
+          { id: 'p2', name: 'MedPlus Health Mart', type: 'Pharmacy', area: 'Satellite', phone: '+91 79 2692 3344', verified: true },
+          { id: 'p3', name: 'Zydus WellCare Chemists', type: 'Pharmacy', area: 'Vastrapur', phone: '+91 79 2675 5566', verified: true },
+          { id: 'p4', name: 'LifeLine Emergency Chemist', type: 'Pharmacy', area: 'Maninagar', phone: '+91 79 2546 7788', verified: false } // Pending
+        ],
+        bloodBanks: [
+          { id: 'b1', name: 'Red Cross Blood Centre', type: 'Blood Bank', area: 'Navrangpura', phone: '+91 79 2658 2211', verified: true },
+          { id: 'b2', name: 'Prathama Blood Center', type: 'Blood Bank', area: 'CG Road', phone: '+91 79 2646 9988', verified: true }
+        ],
+        medicines: [
+          { id: 'm1', pharmacyId: 'p1', name: 'Paracetamol 650', category: 'Fever & Pain', price: 32, stock: 45 },
+          { id: 'm2', pharmacyId: 'p1', name: 'Insulin Glargine', category: 'Diabetes', price: 480, stock: 8 },
+          { id: 'm3', pharmacyId: 'p1', name: 'ORS Electrolyte', category: 'Hydration', price: 22, stock: 60 },
+          { id: 'm4', pharmacyId: 'p2', name: 'Amoxicillin 500', category: 'Antibiotic', price: 95, stock: 24 },
+          { id: 'm5', pharmacyId: 'p2', name: 'Azithromycin 500', category: 'Antibiotic', price: 118, stock: 16 },
+          { id: 'm6', pharmacyId: 'p2', name: 'Paracetamol 650', category: 'Fever & Pain', price: 30, stock: 0 },
+          { id: 'm7', pharmacyId: 'p3', name: 'Ofloxacin 200', category: 'Antibiotic', price: 85, stock: 19 },
+          { id: 'm8', pharmacyId: 'p3', name: 'Insulin Glargine', category: 'Diabetes', price: 490, stock: 5 },
+          { id: 'm9', pharmacyId: 'p3', name: 'ORS Electrolyte', category: 'Hydration', price: 20, stock: 38 }
+        ],
+        bloodStock: [
+          { id: 'bs1', bankId: 'b1', group: 'A+', units: 12 },
+          { id: 'bs2', bankId: 'b1', group: 'A-', units: 3 },
+          { id: 'bs3', bankId: 'b1', group: 'B+', units: 15 },
+          { id: 'bs4', bankId: 'b1', group: 'B-', units: 2 },
+          { id: 'bs5', bankId: 'b1', group: 'O+', units: 18 },
+          { id: 'bs6', bankId: 'b1', group: 'O-', units: 4 },
+          { id: 'bs7', bankId: 'b1', group: 'AB+', units: 7 },
+          { id: 'bs8', bankId: 'b1', group: 'AB-', units: 1 },
+          { id: 'bs9', bankId: 'b2', group: 'A+', units: 8 },
+          { id: 'bs10', bankId: 'b2', group: 'A-', units: 0 },
+          { id: 'bs11', bankId: 'b2', group: 'B+', units: 10 },
+          { id: 'bs12', bankId: 'b2', group: 'B-', units: 4 },
+          { id: 'bs13', bankId: 'b2', group: 'O+', units: 14 },
+          { id: 'bs14', bankId: 'b2', group: 'O-', units: 2 },
+          { id: 'bs15', bankId: 'b2', group: 'AB+', units: 5 },
+          { id: 'bs16', bankId: 'b2', group: 'AB-', units: 0 }
+        ],
+        reservations: [
+          {
+            id: 'r1',
+            code: 'MQ-4821',
+            patientName: 'Ritu Soni',
+            itemType: 'medicine',
+            itemId: 'm2',
+            itemName: 'Insulin Glargine',
+            providerName: 'Apollo Pharmacy 24x7',
+            area: 'Navrangpura',
+            qty: 1,
+            price: 480,
+            status: 'Pending', // Pending | Accepted | Rejected
+            expiresAt: now + 48 * 60 * 1000,
+            createdAt: '01:15 PM'
+          },
+          {
+            id: 'r2',
+            code: 'MQ-7390',
+            patientName: 'Rajesh Kumar',
+            itemType: 'blood',
+            itemId: 'bs6',
+            itemName: 'Blood Group O-',
+            providerName: 'Red Cross Blood Centre',
+            area: 'Navrangpura',
+            qty: 1,
+            price: 0,
+            status: 'Pending',
+            expiresAt: now + 54 * 60 * 1000,
+            createdAt: '01:21 PM'
+          }
+        ]
+      };
+    }
+
+    let state = loadState();
+    let filters = {
+      clinicArea: 'All Areas',
+      clinicSpecialty: 'All',
+      finderSearch: '',
+      finderArea: 'All Areas',
+      inStockOnly: false
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {
+        console.warn('localStorage load failed, using defaults', e);
+      }
+      return getInitialData();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.warn('localStorage save failed', e);
+      }
+    }
+
+    function resetDemoData() {
+      state = getInitialData();
+      filters = { clinicArea: 'All Areas', clinicSpecialty: 'All', finderSearch: '', finderArea: 'All Areas', inStockOnly: false };
+      saveState();
+      render();
+      showToast('All demo data restored to initial state.', 'info');
+    }
+
+    function switchRole(role) {
+      state.currentRole = role;
+      saveState();
+      render();
+    }
+
+    // Toast notification helper
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        success: 'bg-emerald-600 text-white border-emerald-700',
+        error: 'bg-rose-600 text-white border-rose-700',
+        info: 'bg-medblue-600 text-white border-medblue-700',
+        warning: 'bg-amber-500 text-white border-amber-600'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto flex items-center justify-between gap-3 px-4 py-3 rounded-xl shadow-lg border text-sm font-medium fade-in ${colors[type] || colors.info}`;
+      el.innerHTML = `<span>${message}</span><button onclick="this.parentElement.remove()" class="opacity-80 hover:opacity-100 text-xs font-bold">✕</button>`;
+      container.appendChild(el);
+      setTimeout(() => { if (el.parentElement) el.remove(); }, 3600);
+    }
+
+    // Modal helper
+    function openModal(html) {
+      document.getElementById('modal-card').innerHTML = html;
+      document.getElementById('modal-overlay').classList.remove('hidden');
+    }
+    function closeModal() {
+      document.getElementById('modal-overlay').classList.add('hidden');
+    }
+
+    // Format remaining ms to MM:SS
+    function formatCountdown(expiresAt) {
+      const diff = Math.max(0, Math.floor((expiresAt - Date.now()) / 1000));
+      const m = String(Math.floor(diff / 60)).padStart(2, '0');
+      const s = String(diff % 60).padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    // Live 1-second timer tick for reservation countdowns
+    setInterval(() => {
+      document.querySelectorAll('[data-countdown]').forEach(el => {
+        const exp = Number(el.getAttribute('data-countdown'));
+        if (exp) el.textContent = formatCountdown(exp);
+      });
+    }, 1000);
+
+    function statusBadge(status) {
+      if (status === 'Open') return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Open</span>`;
+      if (status === 'On Break') return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200"><span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>On Break</span>`;
+      return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200"><span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>Closed</span>`;
+    }
+
+    function updateRoleButtons() {
+      document.querySelectorAll('.role-btn').forEach(btn => {
+        const active = btn.getAttribute('data-role') === state.currentRole;
+        btn.className = active
+          ? 'role-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-medblue-600 text-white shadow-sm transition-all'
+          : 'role-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-white hover:text-slate-900 transition-all';
+      });
+    }
+
+    function renderRoleBanner() {
+      const banner = document.getElementById('role-banner');
+      const meta = {
+        patient: {
+          title: 'Patient Portal',
+          desc: 'Track live clinic tokens, book appointments, and reserve emergency medicines or blood units nearby.',
+          accent: 'from-medblue-600 to-medteal-600'
+        },
+        clinic: {
+          title: 'Clinic / Doctor Live Queue Panel',
+          desc: 'Manage live serving tokens, call the next patient, or insert an Emergency Priority Token at the front.',
+          accent: 'from-sky-600 to-blue-700'
+        },
+        pharmacy: {
+          title: 'Pharmacy & Blood Bank Inventory',
+          desc: 'Update medicine stock and blood group units in real time, and accept or reject 1-hour pickup reservations.',
+          accent: 'from-teal-600 to-emerald-600'
+        },
+        admin: {
+          title: 'Admin Governance & Verification',
+          desc: 'Approve newly registered clinics and pharmacies before they appear in public patient search.',
+          accent: 'from-slate-800 to-slate-900'
+        }
+      }[state.currentRole];
+
+      banner.innerHTML = `
+        <div class="rounded-2xl bg-gradient-to-r ${meta.accent} text-white px-6 py-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-wider text-white/80 mb-1">Active View &bull; ${state.currentRole.toUpperCase()}</p>
+            <h2 class="text-xl sm:text-2xl font-bold tracking-tight">${meta.title}</h2>
+            <p class="text-sm text-white/85 mt-1">${meta.desc}</p>
+          </div>
+          <div class="flex items-center gap-2 bg-white/15 backdrop-blur px-3.5 py-2 rounded-xl border border-white/20 text-xs font-medium self-start sm:self-center">
+            <span class="w-2 h-2 rounded-full bg-emerald-300 pulse-dot"></span>
+            Live Sync Active
+          </div>
+        </div>
+      `;
+    }
+
+    function render() {
+      updateRoleButtons();
+      renderRoleBanner();
+      const container = document.getElementById('app-content');
+      if (state.currentRole === 'patient') container.innerHTML = renderPatientView();
+      else if (state.currentRole === 'clinic') container.innerHTML = renderClinicView();
+      else if (state.currentRole === 'pharmacy') container.innerHTML = renderPharmacyView();
+      else if (state.currentRole === 'admin') container.innerHTML = renderAdminView();
+    }
+
+    // ==================== 1. PATIENT VIEW ====================
+    function renderPatientView() {
+      const myActiveTokens = state.tokens.filter(t => t.isMine && (t.status === 'waiting' || t.status === 'serving'));
+      const activeToken = myActiveTokens[0];
+      let liveCardHtml = '';
+
+      if (activeToken) {
+        const clinic = state.clinics.find(c => c.id === activeToken.clinicId);
+        const waitingAhead = state.tokens.filter(t =>
+          t.clinicId === activeToken.clinicId &&
+          t.status === 'waiting' &&
+          ((t.isEmergency && !activeToken.isEmergency) || (t.isEmergency === activeToken.isEmergency && t.tokenNo < activeToken.tokenNo))
+        ).length;
+        const estWait = activeToken.status === 'serving' ? 0 : waitingAhead * (clinic ? clinic.avgMinutes : 10);
+
+        liveCardHtml = `
+          <div class="mb-6 bg-white rounded-2xl border border-medblue-200 shadow-sm p-5 sm:p-6">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <div class="flex items-center gap-2.5">
+                <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-medblue-50 text-medblue-700 border border-medblue-200 flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-medblue-600 pulse-dot"></span>
+                  Live Token Status
+                </span>
+                <span class="text-xs text-slate-500">Auto-refreshes with Clinic Panel</span>
+              </div>
+              <span class="text-xs font-semibold text-slate-500">Clinic: <strong class="text-slate-800">${clinic?.name || ''}</strong></span>
+            </div>
+
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              <div class="rounded-xl bg-slate-50 border border-slate-200 p-4">
+                <p class="text-xs font-medium text-slate-500">Now Serving</p>
+                <p class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">#${clinic?.currentToken || 0}</p>
+              </div>
+              <div class="rounded-xl bg-medblue-50 border border-medblue-200 p-4">
+                <p class="text-xs font-medium text-medblue-700">Your Token</p>
+                <p class="text-2xl sm:text-3xl font-extrabold text-medblue-700 mt-1">#${activeToken.tokenNo}</p>
+              </div>
+              <div class="rounded-xl bg-slate-50 border border-slate-200 p-4">
+                <p class="text-xs font-medium text-slate-500">People Ahead</p>
+                <p class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">${activeToken.status === 'serving' ? '0 (Your Turn!)' : waitingAhead}</p>
+              </div>
+              <div class="rounded-xl bg-medteal-50 border border-medteal-200 p-4">
+                <p class="text-xs font-medium text-medteal-700">Est. Wait Time</p>
+                <p class="text-2xl sm:text-3xl font-extrabold text-medteal-700 mt-1">${activeToken.status === 'serving' ? 'Now' : estWait + ' min'}</p>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      const tabs = `
+        <div class="flex flex-wrap items-center gap-2 mb-5 border-b border-slate-200 pb-3">
+          <button onclick="state.patientTab='clinics'; saveState(); render();" class="px-4 py-2 rounded-xl text-sm font-semibold transition-all ${state.patientTab === 'clinics' ? 'bg-medblue-600 text-white shadow-sm' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'}">
+            Book Clinic Token
+          </button>
+          <button onclick="state.patientTab='finder'; saveState(); render();" class="px-4 py-2 rounded-xl text-sm font-semibold transition-all ${state.patientTab === 'finder' ? 'bg-medteal-600 text-white shadow-sm' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'}">
+            Emergency Medicine & Blood
+          </button>
+          <button onclick="state.patientTab='reservations'; saveState(); render();" class="px-4 py-2 rounded-xl text-sm font-semibold transition-all ${state.patientTab === 'reservations' ? 'bg-slate-800 text-white shadow-sm' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'}">
+            My Reservations & History
+            <span class="ml-1.5 px-1.5 py-0.5 text-[10px] rounded-full bg-amber-100 text-amber-800">${state.reservations.filter(r => r.patientName === state.patientName).length}</span>
+          </button>
+        </div>
+      `;
+
+      let tabBody = '';
+      if (state.patientTab === 'clinics') tabBody = renderPatientClinicsTab();
+      else if (state.patientTab === 'finder') tabBody = renderPatientFinderTab();
+      else tabBody = renderPatientReservationsTab();
+
+      return `${liveCardHtml}${tabs}${tabBody}`;
+    }
+
+    function renderPatientClinicsTab() {
+      const specialties = ['All', ...new Set(state.clinics.filter(c => c.verified).map(c => c.specialty))];
+      const filtered = state.clinics.filter(c =>
+        c.verified &&
+        (filters.clinicArea === 'All Areas' || c.area === filters.clinicArea) &&
+        (filters.clinicSpecialty === 'All' || c.specialty === filters.clinicSpecialty)
+      );
+
+      return `
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 mb-5 flex flex-wrap gap-3 items-center justify-between shadow-sm">
+          <div class="flex flex-wrap gap-3 items-center">
+            <select onchange="filters.clinicArea=this.value; render();" class="px-3 py-2 rounded-xl border border-slate-200 text-sm bg-slate-50 focus:outline-none focus:ring-2 focus:ring-medblue-500">
+              ${AREAS.map(a => `<option value="${a}" ${filters.clinicArea === a ? 'selected' : ''}>${a}</option>`).join('')}
+            </select>
+            <select onchange="filters.clinicSpecialty=this.value; render();" class="px-3 py-2 rounded-xl border border-slate-200 text-sm bg-slate-50 focus:outline-none focus:ring-2 focus:ring-medblue-500">
+              ${specialties.map(s => `<option value="${s}" ${filters.clinicSpecialty === s ? 'selected' : ''}>${s === 'All' ? 'All Specialties' : s}</option>`).join('')}
+            </select>
+          </div>
+          <p class="text-xs text-slate-500">Showing <strong>${filtered.length}</strong> verified clinics in Ahmedabad</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          ${filtered.map(c => {
+        const waitingCount = state.tokens.filter(t => t.clinicId === c.id && t.status === 'waiting').length;
+        return `
+              <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:border-medblue-300 transition-all flex flex-col justify-between">
+                <div>
+                  <div class="flex items-start justify-between gap-2">
+                    <div>
+                      <h3 class="text-base font-bold text-slate-900">${c.name}</h3>
+                      <p class="text-xs font-medium text-medblue-600 mt-0.5">${c.doctor} &bull; ${c.specialty}</p>
+                    </div>
+                    ${statusBadge(c.status)}
+                  </div>
+                  <p class="text-xs text-slate-500 mt-3 flex items-center gap-1">
+                    <svg class="w-3.5 h-3.5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                    ${c.area} &bull; ${c.address}
+                  </p>
+                  <div class="grid grid-cols-3 gap-2 mt-4">
+                    <div class="bg-slate-50 rounded-xl p-2.5 text-center border border-slate-100">
+                      <p class="text-[11px] text-slate-500">Serving</p>
+                      <p class="text-sm font-bold text-slate-900">#${c.currentToken}</p>
+                    </div>
+                    <div class="bg-slate-50 rounded-xl p-2.5 text-center border border-slate-100">
+                      <p class="text-[11px] text-slate-500">Waiting</p>
+                      <p class="text-sm font-bold text-slate-900">${waitingCount}</p>
+                    </div>
+                    <div class="bg-slate-50 rounded-xl p-2.5 text-center border border-slate-100">
+                      <p class="text-[11px] text-slate-500">Avg Time</p>
+                      <p class="text-sm font-bold text-slate-900">${c.avgMinutes}m</p>
+                    </div>
+                  </div>
+                </div>
+                <button onclick="bookToken('${c.id}')" ${c.status === 'Closed' ? 'disabled' : ''} class="mt-4 w-full py-2.5 rounded-xl text-sm font-semibold transition-all ${c.status === 'Closed' ? 'bg-slate-100 text-slate-400 cursor-not-allowed' : 'bg-medblue-600 hover:bg-medblue-700 text-white shadow-sm'}">
+                  ${c.status === 'Closed' ? 'Clinic Closed' : 'Book Live Token (#' + c.nextIssueToken + ')'}
+                </button>
+              </div>
+            `;
+      }).join('')}
+        </div>
+      `;
+    }
+
+    function bookToken(clinicId) {
+      const clinic = state.clinics.find(c => c.id === clinicId);
+      if (!clinic || clinic.status === 'Closed') return;
+      const newToken = {
+        id: 't_' + Date.now(),
+        clinicId: clinic.id,
+        tokenNo: clinic.nextIssueToken,
+        patientName: state.patientName,
+        isEmergency: false,
+        status: 'waiting',
+        bookedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        isMine: true
+      };
+      clinic.nextIssueToken += 1;
+      state.tokens.push(newToken);
+      saveState();
+      render();
+      showToast(`Token #${newToken.tokenNo} booked at ${clinic.name}!`, 'success');
+    }
+
+    function renderPatientFinderTab() {
+      const verifiedPharmacies = state.pharmacies.filter(p => p.verified);
+      const verifiedBanks = state.bloodBanks.filter(b => b.verified);
+
+      const medResults = state.medicines
+        .map(m => ({ ...m, pharmacy: verifiedPharmacies.find(p => p.id === m.pharmacyId) }))
+        .filter(m => m.pharmacy)
+        .filter(m => !filters.finderSearch || m.name.toLowerCase().includes(filters.finderSearch.toLowerCase()))
+        .filter(m => filters.finderArea === 'All Areas' || m.pharmacy.area === filters.finderArea)
+        .filter(m => !filters.inStockOnly || m.stock > 0);
+
+      const bloodResults = state.bloodStock
+        .map(bs => ({ ...bs, bank: verifiedBanks.find(b => b.id === bs.bankId) }))
+        .filter(bs => bs.bank)
+        .filter(bs => !filters.finderSearch || bs.group.toLowerCase().includes(filters.finderSearch.toLowerCase()))
+        .filter(bs => filters.finderArea === 'All Areas' || bs.bank.area === filters.finderArea)
+        .filter(bs => !filters.inStockOnly || bs.units > 0);
+
+      return `
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 mb-5 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div class="inline-flex bg-slate-100 p-1 rounded-xl border border-slate-200">
+              <button onclick="state.finderMode='medicines'; filters.finderSearch=''; saveState(); render();" class="px-4 py-1.5 rounded-lg text-xs font-semibold transition-all ${state.finderMode === 'medicines' ? 'bg-medteal-600 text-white shadow-sm' : 'text-slate-600'}">Medicines</button>
+              <button onclick="state.finderMode='blood'; filters.finderSearch=''; saveState(); render();" class="px-4 py-1.5 rounded-lg text-xs font-semibold transition-all ${state.finderMode === 'blood' ? 'bg-rose-600 text-white shadow-sm' : 'text-slate-600'}">Blood Groups</button>
+            </div>
+            <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+              <input type="checkbox" ${filters.inStockOnly ? 'checked' : ''} onchange="filters.inStockOnly=this.checked; render();" class="rounded text-medteal-600 focus:ring-medteal-500" />
+              In Stock / Available Only
+            </label>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="sm:col-span-2">
+              <input type="text" value="${filters.finderSearch}" oninput="filters.finderSearch=this.value; render();" placeholder="${state.finderMode === 'medicines' ? 'Search medicine (e.g., Insulin, Paracetamol)...' : 'Search blood group (e.g., O-, A+)...'}" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm bg-slate-50 focus:outline-none focus:ring-2 focus:ring-medteal-500" />
+            </div>
+            <select onchange="filters.finderArea=this.value; render();" class="px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-slate-50 focus:outline-none focus:ring-2 focus:ring-medteal-500">
+              ${AREAS.map(a => `<option value="${a}" ${filters.finderArea === a ? 'selected' : ''}>${a}</option>`).join('')}
+            </select>
+          </div>
+
+          <div class="flex flex-wrap gap-1.5 mt-3">
+            ${(state.finderMode === 'medicines' ? QUICK_MEDS : BLOOD_GROUPS).map(tag => `
+              <button onclick="filters.finderSearch='${tag}'; render();" class="px-2.5 py-1 rounded-full text-[11px] font-medium bg-slate-100 hover:bg-medteal-50 hover:text-medteal-700 text-slate-600 border border-slate-200 transition-all">${tag}</button>
+            `).join('')}
+          </div>
+        </div>
+
+        ${state.finderMode === 'medicines' ? `
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            ${medResults.length ? medResults.map(m => `
+              <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col justify-between">
+                <div>
+                  <div class="flex items-start justify-between gap-2">
+                    <div>
+                      <h4 class="text-sm font-bold text-slate-900">${m.name}</h4>
+                      <p class="text-[11px] text-slate-500">${m.category}</p>
+                    </div>
+                    <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${m.stock > 0 ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-rose-50 text-rose-700 border border-rose-200'}">
+                      ${m.stock > 0 ? m.stock + ' in stock' : 'Out of stock'}
+                    </span>
+                  </div>
+                  <div class="mt-3 pt-3 border-t border-slate-100 text-xs text-slate-600 space-y-1">
+                    <p class="font-semibold text-slate-800">${m.pharmacy.name}</p>
+                    <p>${m.pharmacy.area} &bull; ${m.pharmacy.phone}</p>
+                    <p class="text-sm font-bold text-medteal-700 pt-1">₹${m.price} / pack</p>
+                  </div>
+                </div>
+                <button onclick="reserveItem('medicine','${m.id}')" ${m.stock <= 0 ? 'disabled' : ''} class="mt-3 w-full py-2 rounded-xl text-xs font-semibold transition-all ${m.stock <= 0 ? 'bg-slate-100 text-slate-400 cursor-not-allowed' : 'bg-medteal-600 hover:bg-medteal-700 text-white shadow-sm'}">
+                  ${m.stock <= 0 ? 'Unavailable' : 'Reserve / Hold (1 Hr)'}
+                </button>
+              </div>
+            `).join('') : `<div class="col-span-full bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-500">No medicines match your current filter.</div>`}
+          </div>
+        ` : `
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            ${bloodResults.length ? bloodResults.map(bs => `
+              <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col justify-between">
+                <div>
+                  <div class="flex items-center justify-between">
+                    <span class="w-11 h-11 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 flex items-center justify-center text-base font-extrabold">${bs.group}</span>
+                    <span class="px-2.5 py-1 rounded-full text-xs font-bold ${bs.units > 0 ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-500'}">
+                      ${bs.units} units
+                    </span>
+                  </div>
+                  <div class="mt-3 text-xs text-slate-600 space-y-0.5">
+                    <p class="font-semibold text-slate-800">${bs.bank.name}</p>
+                    <p>${bs.bank.area}</p>
+                    <p class="text-[11px] text-slate-500">${bs.bank.phone}</p>
+                  </div>
+                </div>
+                <button onclick="reserveItem('blood','${bs.id}')" ${bs.units <= 0 ? 'disabled' : ''} class="mt-3 w-full py-2 rounded-xl text-xs font-semibold transition-all ${bs.units <= 0 ? 'bg-slate-100 text-slate-400 cursor-not-allowed' : 'bg-rose-600 hover:bg-rose-700 text-white shadow-sm'}">
+                  ${bs.units <= 0 ? 'Out of Stock' : 'Hold 1 Unit (1 Hr)'}
+                </button>
+              </div>
+            `).join('') : `<div class="col-span-full bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-500">No blood units match your current filter.</div>`}
+          </div>
+        `}
+      `;
+    }
+
+    function reserveItem(type, id) {
+      const code = 'MQ-' + Math.floor(1000 + Math.random() * 9000);
+      let newRes = null;
+      if (type === 'medicine') {
+        const m = state.medicines.find(x => x.id === id);
+        if (!m || m.stock <= 0) return;
+        const p = state.pharmacies.find(x => x.id === m.pharmacyId);
+        newRes = {
+          id: 'r_' + Date.now(), code, patientName: state.patientName,
+          itemType: 'medicine', itemId: m.id, itemName: m.name,
+          providerName: p.name, area: p.area, qty: 1, price: m.price,
+          status: 'Pending', expiresAt: Date.now() + 60 * 60 * 1000,
+          createdAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        };
+      } else {
+        const bs = state.bloodStock.find(x => x.id === id);
+        if (!bs || bs.units <= 0) return;
+        const b = state.bloodBanks.find(x => x.id === bs.bankId);
+        newRes = {
+          id: 'r_' + Date.now(), code, patientName: state.patientName,
+          itemType: 'blood', itemId: bs.id, itemName: `Blood Group ${bs.group}`,
+          providerName: b.name, area: b.area, qty: 1, price: 0,
+          status: 'Pending', expiresAt: Date.now() + 60 * 60 * 1000,
+          createdAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        };
+      }
+      state.reservations.unshift(newRes);
+      state.patientTab = 'reservations';
+      saveState();
+      render();
+      showToast(`Reserved! Pickup Code: ${code} (Valid 1 hr)`, 'success');
+    }
+
+    function renderPatientReservationsTab() {
+      const myRes = state.reservations.filter(r => r.patientName === state.patientName);
+      const myHistory = state.tokens.filter(t => t.isMine);
+
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <h3 class="text-base font-bold text-slate-900 mb-4">Active Reservations & Holds</h3>
+            <div class="space-y-3">
+              ${myRes.length ? myRes.map(r => `
+                <div class="rounded-xl border border-slate-200 p-4 bg-slate-50/70">
+                  <div class="flex items-start justify-between gap-2">
+                    <div>
+                      <p class="text-sm font-bold text-slate-900">${r.itemName}</p>
+                      <p class="text-xs text-slate-500">${r.providerName} &bull; ${r.area}</p>
+                    </div>
+                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${r.status === 'Accepted' ? 'bg-emerald-100 text-emerald-700' :
+          r.status === 'Rejected' ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-700'
+        }">${r.status}</span>
+                  </div>
+                  <div class="mt-3 flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200">
+                    <span class="text-xs font-mono font-bold text-medblue-700 bg-medblue-50 px-2.5 py-1 rounded-lg border border-medblue-200">Code: ${r.code}</span>
+                    ${r.status !== 'Rejected' ? `<span class="text-xs font-semibold text-rose-600">Hold expires in <span data-countdown="${r.expiresAt}">${formatCountdown(r.expiresAt)}</span></span>` : `<span class="text-xs text-slate-400">Request declined</span>`}
+                  </div>
+                </div>
+              `).join('') : `<p class="text-sm text-slate-500">No reservations yet. Use Emergency Finder to hold stock.</p>`}
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <h3 class="text-base font-bold text-slate-900 mb-4">My Appointment Token History</h3>
+            <div class="space-y-3">
+              ${myHistory.length ? myHistory.map(t => {
+          const c = state.clinics.find(x => x.id === t.clinicId);
+          return `
+                  <div class="rounded-xl border border-slate-200 p-4 flex items-center justify-between">
+                    <div>
+                      <p class="text-sm font-bold text-slate-900">Token #${t.tokenNo} &mdash; ${c?.name || 'Clinic'}</p>
+                      <p class="text-xs text-slate-500">Booked at ${t.bookedAt} &bull; ${c?.area || ''}</p>
+                    </div>
+                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold capitalize ${t.status === 'serving' ? 'bg-medblue-100 text-medblue-700' :
+              t.status === 'waiting' ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700'
+            }">${t.status}</span>
+                  </div>
+                `;
+        }).join('') : `<p class="text-sm text-slate-500">No tokens booked yet.</p>`}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // ==================== 2. CLINIC / DOCTOR VIEW ====================
+    function renderClinicView() {
+      const verifiedClinics = state.clinics.filter(c => c.verified);
+      const clinic = verifiedClinics.find(c => c.id === state.selectedClinicId) || verifiedClinics[0];
+      const clinicTokens = state.tokens.filter(t => t.clinicId === clinic.id);
+      const waiting = clinicTokens
+        .filter(t => t.status === 'waiting')
+        .sort((a, b) => (b.isEmergency ? 1 : 0) - (a.isEmergency ? 1 : 0) || a.tokenNo - b.tokenNo);
+      const completed = clinicTokens.filter(t => t.status === 'completed');
+
+      return `
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 mb-6 shadow-sm flex flex-wrap items-center justify-between gap-4">
+          <div class="flex flex-wrap items-center gap-3">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Select Clinic</label>
+              <select onchange="state.selectedClinicId=this.value; saveState(); render();" class="px-3 py-2 rounded-xl border border-slate-200 text-sm font-semibold bg-slate-50 focus:outline-none focus:ring-2 focus:ring-medblue-500">
+                ${verifiedClinics.map(c => `<option value="${c.id}" ${c.id === clinic.id ? 'selected' : ''}>${c.name} (${c.area})</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Status</label>
+              <select onchange="updateClinicStatus('${clinic.id}', this.value)" class="px-3 py-2 rounded-xl border border-slate-200 text-sm font-semibold bg-slate-50 focus:outline-none focus:ring-2 focus:ring-medblue-500">
+                <option value="Open" ${clinic.status === 'Open' ? 'selected' : ''}>Open</option>
+                <option value="On Break" ${clinic.status === 'On Break' ? 'selected' : ''}>On Break</option>
+                <option value="Closed" ${clinic.status === 'Closed' ? 'selected' : ''}>Closed</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Avg Time (min/patient)</label>
+              <input type="number" min="2" max="60" value="${clinic.avgMinutes}" onchange="updateClinicAvg('${clinic.id}', this.value)" class="w-24 px-3 py-2 rounded-xl border border-slate-200 text-sm font-semibold bg-slate-50 focus:outline-none focus:ring-2 focus:ring-medblue-500" />
+            </div>
+          </div>
+          <div>${statusBadge(clinic.status)}</div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <!-- Big Serving Panel -->
+          <div class="bg-white rounded-2xl border border-medblue-200 p-6 shadow-sm text-center flex flex-col justify-between">
+            <div>
+              <p class="text-xs font-bold uppercase tracking-wider text-medblue-600">Now Serving</p>
+              <p class="text-6xl font-extrabold text-slate-900 my-4">#${clinic.currentToken}</p>
+              <p class="text-sm text-slate-500">${waiting.length} patient(s) waiting &bull; ${completed.length} completed today</p>
+            </div>
+            <div class="space-y-2.5 mt-6">
+              <button onclick="callNextToken('${clinic.id}')" class="w-full py-3 rounded-xl bg-medblue-600 hover:bg-medblue-700 text-white font-bold text-sm shadow-sm transition-all">
+                Call Next Token →
+              </button>
+              <button onclick="openEmergencyModal('${clinic.id}')" class="w-full py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-semibold text-sm transition-all">
+                + Add Emergency Priority Token
+              </button>
+            </div>
+          </div>
+
+          <!-- Waiting Queue Table -->
+          <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm overflow-hidden">
+            <h3 class="text-base font-bold text-slate-900 mb-4">Waiting Queue (Priority Sorted)</h3>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-sm">
+                <thead>
+                  <tr class="border-b border-slate-200 text-xs text-slate-500 uppercase">
+                    <th class="py-2.5 pr-4">Token</th>
+                    <th class="py-2.5 pr-4">Patient Name</th>
+                    <th class="py-2.5 pr-4">Booked</th>
+                    <th class="py-2.5">Type</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${waiting.length ? waiting.map(t => `
+                    <tr class="${t.isEmergency ? 'bg-rose-50/60' : ''}">
+                      <td class="py-3 pr-4 font-bold text-slate-900">#${t.tokenNo}</td>
+                      <td class="py-3 pr-4 font-medium text-slate-800">${t.patientName} ${t.isMine ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-medblue-100 text-medblue-700 ml-1">Demo Patient</span>' : ''}</td>
+                      <td class="py-3 pr-4 text-slate-500">${t.bookedAt}</td>
+                      <td class="py-3">
+                        ${t.isEmergency
+          ? '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-600 text-white">EMERGENCY</span>'
+          : '<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600">Regular</span>'}
+                      </td>
+                    </tr>
+                  `).join('') : `<tr><td colspan="4" class="py-6 text-center text-slate-400">No patients waiting in queue.</td></tr>`}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function updateClinicStatus(clinicId, status) {
+      const c = state.clinics.find(x => x.id === clinicId);
+      if (c) { c.status = status; saveState(); render(); showToast(`Clinic status updated to ${status}.`, 'info'); }
+    }
+
+    function updateClinicAvg(clinicId, val) {
+      const c = state.clinics.find(x => x.id === clinicId);
+      if (c) { c.avgMinutes = Math.max(2, Number(val) || 10); saveState(); render(); showToast(`Avg consultation time set to ${c.avgMinutes} mins.`, 'info'); }
+    }
+
+    function callNextToken(clinicId) {
+      const clinic = state.clinics.find(c => c.id === clinicId);
+      if (!clinic) return;
+      const current = state.tokens.find(t => t.clinicId === clinicId && t.status === 'serving');
+      if (current) current.status = 'completed';
+
+      const nextList = state.tokens
+        .filter(t => t.clinicId === clinicId && t.status === 'waiting')
+        .sort((a, b) => (b.isEmergency ? 1 : 0) - (a.isEmergency ? 1 : 0) || a.tokenNo - b.tokenNo);
+
+      if (nextList.length === 0) {
+        saveState(); render();
+        showToast('Queue is now empty! No more waiting patients.', 'info');
+        return;
+      }
+
+      const next = nextList[0];
+      next.status = 'serving';
+      clinic.currentToken = next.tokenNo;
+      saveState();
+      render();
+      showToast(`Now serving Token #${next.tokenNo} (${next.patientName}).`, 'success');
+    }
+
+    function openEmergencyModal(clinicId) {
+      openModal(`
+        <div class="p-6">
+          <h3 class="text-lg font-bold text-slate-900">Add Emergency Priority Token</h3>
+          <p class="text-xs text-slate-500 mt-1">This patient will be placed at the very front of the live queue.</p>
+          <div class="mt-4">
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Patient Name</label>
+            <input id="em-patient-name" type="text" placeholder="e.g., Rameshbhai Desai" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500" />
+          </div>
+          <div class="mt-5 flex justify-end gap-2">
+            <button onclick="closeModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200">Cancel</button>
+            <button onclick="addEmergencyToken('${clinicId}')" class="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700">Insert Emergency Token</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function addEmergencyToken(clinicId) {
+      const name = document.getElementById('em-patient-name').value.trim() || 'Emergency Patient';
+      const clinic = state.clinics.find(c => c.id === clinicId);
+      const t = {
+        id: 't_em_' + Date.now(),
+        clinicId,
+        tokenNo: clinic.nextIssueToken++,
+        patientName: name,
+        isEmergency: true,
+        status: 'waiting',
+        bookedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        isMine: false
+      };
+      state.tokens.push(t);
+      saveState();
+      closeModal();
+      render();
+      showToast(`Emergency Token #${t.tokenNo} added at front of queue!`, 'warning');
+    }
+
+    // ==================== 3. PHARMACY & BLOOD BANK VIEW ====================
+    function renderPharmacyView() {
+      const pendingReq = state.reservations.filter(r => r.status === 'Pending');
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <!-- Inventory Panel -->
+          <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <div class="inline-flex bg-slate-100 p-1 rounded-xl border border-slate-200">
+                <button onclick="state.pharmacyTab='medicines'; saveState(); render();" class="px-4 py-1.5 rounded-lg text-xs font-semibold transition-all ${state.pharmacyTab === 'medicines' ? 'bg-medteal-600 text-white shadow-sm' : 'text-slate-600'}">Medicines Inventory</button>
+                <button onclick="state.pharmacyTab='blood'; saveState(); render();" class="px-4 py-1.5 rounded-lg text-xs font-semibold transition-all ${state.pharmacyTab === 'blood' ? 'bg-rose-600 text-white shadow-sm' : 'text-slate-600'}">Blood Bank Units</button>
+              </div>
+              ${state.pharmacyTab === 'medicines' ? `<button onclick="openAddMedModal()" class="px-3.5 py-2 rounded-xl bg-medteal-600 hover:bg-medteal-700 text-white text-xs font-semibold shadow-sm">+ Add Medicine</button>` : ''}
+            </div>
+
+            ${state.pharmacyTab === 'medicines' ? `
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-sm">
+                  <thead>
+                    <tr class="border-b border-slate-200 text-xs text-slate-500 uppercase">
+                      <th class="py-2 pr-3">Medicine</th>
+                      <th class="py-2 pr-3">Pharmacy</th>
+                      <th class="py-2 pr-3">Price</th>
+                      <th class="py-2 pr-3">Stock</th>
+                      <th class="py-2">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100">
+                    ${state.medicines.map(m => {
+        const p = state.pharmacies.find(x => x.id === m.pharmacyId);
+        return `
+                        <tr>
+                          <td class="py-2.5 pr-3 font-semibold text-slate-900">${m.name}<p class="text-[11px] text-slate-400 font-normal">${m.category}</p></td>
+                          <td class="py-2.5 pr-3 text-xs text-slate-600">${p?.name || ''}<br><span class="text-slate-400">${p?.area || ''}</span></td>
+                          <td class="py-2.5 pr-3 font-semibold">₹${m.price}</td>
+                          <td class="py-2.5 pr-3">
+                            <div class="inline-flex items-center gap-1.5">
+                              <button onclick="adjustMedStock('${m.id}', -1)" class="w-6 h-6 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold">-</button>
+                              <span class="w-8 text-center font-bold text-xs ${m.stock > 0 ? 'text-emerald-700' : 'text-rose-600'}">${m.stock}</span>
+                              <button onclick="adjustMedStock('${m.id}', 1)" class="w-6 h-6 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold">+</button>
+                            </div>
+                          </td>
+                          <td class="py-2.5">
+                            <button onclick="deleteMed('${m.id}')" class="text-xs font-semibold text-rose-600 hover:underline">Delete</button>
+                          </td>
+                        </tr>
+                      `;
+      }).join('')}
+                  </tbody>
+                </table>
+              </div>
+            ` : `
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                ${state.bloodStock.slice(0, 8).map(bs => `
+                  <div class="rounded-xl border border-slate-200 p-3 text-center bg-slate-50/70">
+                    <p class="text-lg font-extrabold text-rose-700">${bs.group}</p>
+                    <p class="text-[10px] text-slate-500 mb-2">Red Cross (Navrangpura)</p>
+                    <div class="inline-flex items-center gap-2">
+                      <button onclick="adjustBlood('${bs.id}', -1)" class="w-7 h-7 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 font-bold">-</button>
+                      <span class="w-6 font-extrabold text-sm">${bs.units}</span>
+                      <button onclick="adjustBlood('${bs.id}', 1)" class="w-7 h-7 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 font-bold">+</button>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            `}
+          </div>
+
+          <!-- Incoming Hold Requests -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="text-base font-bold text-slate-900">Hold Requests</h3>
+              <span class="px-2 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800">${pendingReq.length} pending</span>
+            </div>
+            <div class="space-y-3">
+              ${state.reservations.length ? state.reservations.map(r => `
+                <div class="rounded-xl border border-slate-200 p-3.5 bg-slate-50/60">
+                  <div class="flex items-start justify-between gap-2">
+                    <div>
+                      <p class="text-sm font-bold text-slate-900">${r.itemName}</p>
+                      <p class="text-xs text-slate-600">By: <strong>${r.patientName}</strong></p>
+                      <p class="text-[11px] font-mono font-bold text-medblue-700 mt-1">Code: ${r.code}</p>
+                    </div>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${r.status === 'Accepted' ? 'bg-emerald-100 text-emerald-700' :
+          r.status === 'Rejected' ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-700'
+        }">${r.status}</span>
+                  </div>
+                  ${r.status === 'Pending' ? `
+                    <div class="grid grid-cols-2 gap-2 mt-3">
+                      <button onclick="handleReservation('${r.id}','Accepted')" class="py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">Accept & Deduct</button>
+                      <button onclick="handleReservation('${r.id}','Rejected')" class="py-1.5 rounded-lg bg-white border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-semibold">Reject</button>
+                    </div>
+                  ` : ''}
+                </div>
+              `).join('') : `<p class="text-sm text-slate-500">No requests yet.</p>`}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function adjustMedStock(id, delta) {
+      const m = state.medicines.find(x => x.id === id);
+      if (m) { m.stock = Math.max(0, m.stock + delta); saveState(); render(); }
+    }
+    function deleteMed(id) {
+      state.medicines = state.medicines.filter(x => x.id !== id);
+      saveState(); render(); showToast('Medicine removed from inventory.', 'info');
+    }
+    function adjustBlood(id, delta) {
+      const bs = state.bloodStock.find(x => x.id === id);
+      if (bs) { bs.units = Math.max(0, bs.units + delta); saveState(); render(); }
+    }
+    function openAddMedModal() {
+      openModal(`
+        <div class="p-6">
+          <h3 class="text-lg font-bold text-slate-900">Add New Medicine</h3>
+          <div class="space-y-3 mt-4">
+            <input id="new-med-name" type="text" placeholder="Medicine Name (e.g., Dolo 650)" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+            <input id="new-med-cat" type="text" placeholder="Category (e.g., Fever & Pain)" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+            <div class="grid grid-cols-2 gap-3">
+              <input id="new-med-price" type="number" placeholder="Price (₹)" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+              <input id="new-med-stock" type="number" placeholder="Stock Qty" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+            </div>
+          </div>
+          <div class="mt-5 flex justify-end gap-2">
+            <button onclick="closeModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 bg-slate-100">Cancel</button>
+            <button onclick="saveNewMed()" class="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-medteal-600 hover:bg-medteal-700">Save Medicine</button>
+          </div>
+        </div>
+      `);
+    }
+    function saveNewMed() {
+      const name = document.getElementById('new-med-name').value.trim();
+      if (!name) return;
+      state.medicines.unshift({
+        id: 'm_' + Date.now(),
+        pharmacyId: 'p1',
+        name,
+        category: document.getElementById('new-med-cat').value.trim() || 'General',
+        price: Number(document.getElementById('new-med-price').value) || 50,
+        stock: Number(document.getElementById('new-med-stock').value) || 10
+      });
+      saveState(); closeModal(); render(); showToast(`${name} added to stock.`, 'success');
+    }
+
+    function handleReservation(resId, action) {
+      const r = state.reservations.find(x => x.id === resId);
+      if (!r) return;
+      r.status = action;
+      if (action === 'Accepted') {
+        if (r.itemType === 'medicine') {
+          const m = state.medicines.find(x => x.id === r.itemId);
+          if (m) m.stock = Math.max(0, m.stock - r.qty);
+        } else {
+          const bs = state.bloodStock.find(x => x.id === r.itemId);
+          if (bs) bs.units = Math.max(0, bs.units - r.qty);
+        }
+        showToast(`Reservation ${r.code} accepted & stock deducted!`, 'success');
+      } else {
+        showToast(`Reservation ${r.code} rejected.`, 'info');
+      }
+      saveState();
+      render();
+    }
+
+    // ==================== 4. ADMIN VIEW ====================
+    function renderAdminView() {
+      const activeTokensCount = state.tokens.filter(t => t.status === 'waiting' || t.status === 'serving').length;
+      const verifiedClinicsCount = state.clinics.filter(c => c.verified).length;
+      const verifiedPartnersCount = state.pharmacies.filter(p => p.verified).length + state.bloodBanks.filter(b => b.verified).length;
+      const pendingClinics = state.clinics.filter(c => !c.verified);
+      const pendingPharmacies = state.pharmacies.filter(p => !p.verified);
+      const pendingCount = pendingClinics.length + pendingPharmacies.length;
+
+      return `
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <p class="text-xs font-medium text-slate-500">Total Active Tokens</p>
+            <p class="text-3xl font-extrabold text-medblue-600 mt-1">${activeTokensCount}</p>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <p class="text-xs font-medium text-slate-500">Verified Clinics</p>
+            <p class="text-3xl font-extrabold text-slate-900 mt-1">${verifiedClinicsCount}</p>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <p class="text-xs font-medium text-slate-500">Pharmacies & Blood Banks</p>
+            <p class="text-3xl font-extrabold text-medteal-600 mt-1">${verifiedPartnersCount}</p>
+          </div>
+          <div class="bg-white rounded-2xl border border-amber-200 bg-amber-50/40 p-5 shadow-sm">
+            <p class="text-xs font-medium text-amber-700">Pending Approvals</p>
+            <p class="text-3xl font-extrabold text-amber-700 mt-1">${pendingCount}</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <h3 class="text-base font-bold text-slate-900 mb-4">Partner Verification Queue</h3>
+            <div class="space-y-3">
+              ${pendingCount === 0 ? `<p class="text-sm text-emerald-700 bg-emerald-50 p-4 rounded-xl border border-emerald-200">All registered partners are verified!</p>` : ''}
+              ${pendingClinics.map(c => `
+                <div class="rounded-xl border border-amber-200 bg-amber-50/30 p-4 flex items-center justify-between gap-3">
+                  <div>
+                    <span class="text-[10px] font-bold uppercase text-medblue-700 bg-medblue-50 px-2 py-0.5 rounded-full">Clinic</span>
+                    <p class="text-sm font-bold text-slate-900 mt-1">${c.name}</p>
+                    <p class="text-xs text-slate-500">${c.doctor} &bull; ${c.area}</p>
+                  </div>
+                  <div class="flex gap-2">
+                    <button onclick="approvePartner('clinic','${c.id}')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">Approve</button>
+                    <button onclick="removePartner('clinic','${c.id}')" class="px-3 py-1.5 rounded-lg bg-white border border-rose-200 text-rose-600 text-xs font-semibold">Reject</button>
+                  </div>
+                </div>
+              `).join('')}
+              ${pendingPharmacies.map(p => `
+                <div class="rounded-xl border border-amber-200 bg-amber-50/30 p-4 flex items-center justify-between gap-3">
+                  <div>
+                    <span class="text-[10px] font-bold uppercase text-medteal-700 bg-medteal-50 px-2 py-0.5 rounded-full">Pharmacy</span>
+                    <p class="text-sm font-bold text-slate-900 mt-1">${p.name}</p>
+                    <p class="text-xs text-slate-500">${p.area} &bull; ${p.phone}</p>
+                  </div>
+                  <div class="flex gap-2">
+                    <button onclick="approvePartner('pharmacy','${p.id}')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">Approve</button>
+                    <button onclick="removePartner('pharmacy','${p.id}')" class="px-3 py-1.5 rounded-lg bg-white border border-rose-200 text-rose-600 text-xs font-semibold">Reject</button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <h3 class="text-base font-bold text-slate-900 mb-4">Verified Directory</h3>
+            <div class="space-y-2 max-h-96 overflow-y-auto pr-1">
+              ${state.clinics.filter(c => c.verified).map(c => `
+                <div class="rounded-xl border border-slate-200 p-3 flex items-center justify-between">
+                  <div>
+                    <p class="text-sm font-semibold text-slate-900">${c.name}</p>
+                    <p class="text-xs text-slate-500">Clinic &bull; ${c.area}</p>
+                  </div>
+                  <span class="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">Verified</span>
+                </div>
+              `).join('')}
+              ${state.pharmacies.filter(p => p.verified).map(p => `
+                <div class="rounded-xl border border-slate-200 p-3 flex items-center justify-between">
+                  <div>
+                    <p class="text-sm font-semibold text-slate-900">${p.name}</p>
+                    <p class="text-xs text-slate-500">Pharmacy &bull; ${p.area}</p>
+                  </div>
+                  <span class="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">Verified</span>
+                </div>
+              `).join('')}
+              ${state.bloodBanks.filter(b => b.verified).map(b => `
+                <div class="rounded-xl border border-slate-200 p-3 flex items-center justify-between">
+                  <div>
+                    <p class="text-sm font-semibold text-slate-900">${b.name}</p>
+                    <p class="text-xs text-slate-500">Blood Bank &bull; ${b.area}</p>
+                  </div>
+                  <span class="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">Verified</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function approvePartner(type, id) {
+      const list = type === 'clinic' ? state.clinics : state.pharmacies;
+      const item = list.find(x => x.id === id);
+      if (item) {
+        item.verified = true;
+        saveState(); render();
+        showToast(`${item.name} approved and is now live for patients!`, 'success');
+      }
+    }
+
+    function removePartner(type, id) {
+      if (type === 'clinic') state.clinics = state.clinics.filter(x => x.id !== id);
+      else state.pharmacies = state.pharmacies.filter(x => x.id !== id);
+      saveState(); render();
+      showToast('Partner request rejected and removed.', 'info');
+    }
+
+    // Initialize app
+    window.onload = function () {
+      render();
+    };
+  </script>
+</body>
+
+</html>
