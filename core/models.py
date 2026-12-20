@@ -12,7 +12,6 @@ def default_expiry():
 def generate_pickup_code():
     return f"MQ-{uuid.uuid4().hex[:6].upper()}"
 
-
 class Clinic(models.Model):
     owner = models.ForeignKey(
         User,
@@ -31,7 +30,6 @@ class Clinic(models.Model):
 
     def __str__(self):
         return f"{self.name} ({self.area})"
-
 
 class TokenBooking(models.Model):
     class Status(models.TextChoices):
@@ -69,7 +67,6 @@ class TokenBooking(models.Model):
         tag = " [EMERGENCY]" if self.is_emergency else ""
         return f"#{self.token_number}{tag} - {self.patient_name}"
 
-
 class PharmacyStock(models.Model):
     owner = models.ForeignKey(
         User,
@@ -94,7 +91,6 @@ class PharmacyStock(models.Model):
 
     def __str__(self):
         return f"{self.item_name} - {self.store_name}"
-
 
 class Reservation(models.Model):
     class Status(models.TextChoices):
@@ -125,8 +121,6 @@ class Reservation(models.Model):
     def __str__(self):
         return f"{self.pickup_code} - {self.patient_name}"
     
-
-
 class UserProfile(models.Model):
     class Role(models.TextChoices):
         PATIENT = "PATIENT", "Patient"
