@@ -21,4 +21,6 @@ urlpatterns = [
     path('reservation/<int:res_id>/<str:action>/', views.handle_reservation, name='handle_reservation'),
     path('admin-panel/', views.admin_panel, name='admin_panel'),
     path('admin-panel/verify/<str:entity_type>/<int:entity_id>/', views.verify_entity, name='verify_entity'),
+    path("clinic/<int:clinic_id>/display/", views.clinic_display, name="clinic_display"),
+    path("admin-panel/export-csv/", views.export_report_csv, name="export_report_csv"),
 ]

@@ -63,6 +63,11 @@
       border: 1px solid #99f6e4;
       font-weight: 700;
     }
+
+    @media print {
+    nav, form, .d-print-none { display: none !important; }
+    body { background: #fff !important; }
+}
   </style>
   {% block extra_css %}{% endblock %}
 </head>

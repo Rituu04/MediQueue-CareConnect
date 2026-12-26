@@ -10,6 +10,8 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
 from django.core.exceptions import PermissionDenied
 from functools import wraps
+import csv
+from django.http import HttpResponse
 
 
 
@@ -302,6 +304,8 @@ def toggle_clinic_status(request, clinic_id):
 @role_required([UserProfile.Role.PHARMACY])
 def pharmacy_panel(request):
     _expire_old_reservations()
+    code_query = request.GET.get("code", "").strip()
+
     if request.user.is_superuser:
         stocks = PharmacyStock.objects.order_by("id")
         reservations = Reservation.objects.select_related("stock_item").order_by("-id")
@@ -310,10 +314,14 @@ def pharmacy_panel(request):
         reservations = Reservation.objects.select_related("stock_item").filter(
             stock_item__owner=request.user
         ).order_by("-id")
+
+    if code_query:
+        reservations = reservations.filter(pickup_code__icontains=code_query)
+
     return render(
         request,
         "core/pharmacy_panel.html",
-        {"stocks": stocks, "reservations": reservations},
+        {"stocks": stocks, "reservations": reservations, "code_query": code_query},
     )
     
 @login_required(login_url="core:login")
@@ -464,3 +472,35 @@ def verify_entity(request, entity_type, entity_id):
     return redirect("core:admin_panel")
 
 
+@login_required(login_url="core:login")
+@role_required([UserProfile.Role.CLINIC, UserProfile.Role.ADMIN])
+def clinic_display(request, clinic_id):
+    clinic = get_object_or_404(Clinic, id=clinic_id)
+    if not request.user.is_superuser and clinic.owner != request.user:
+        messages.error(request, "You do not have permission to view this display.")
+        return _redirect_by_role(request.user)
+
+    waiting = clinic.bookings.filter(status="Waiting").order_by("-is_emergency", "token_number")[:4]
+    emergency = waiting.filter(is_emergency=True).first()
+    return render(
+        request,
+        "core/clinic_display.html",
+        {"clinic": clinic, "waiting": waiting, "emergency": emergency},
+    )
+
+@login_required(login_url="core:login")
+@role_required([UserProfile.Role.ADMIN])
+def export_report_csv(request):
+    response = HttpResponse(content_type="text/csv")
+    response["Content-Disposition"] = 'attachment; filename="mediqueue_report.csv"'
+    writer = csv.writer(response)
+    writer.writerow(["Type", "Name / Code", "Area / Store", "Status / Units"])
+
+    for c in Clinic.objects.all():
+        writer.writerow(["Clinic", c.name, c.area, f"Token #{c.current_token}"])
+    for s in PharmacyStock.objects.all():
+        writer.writerow(["Stock", s.item_name, s.store_name, s.available_units])
+    for r in Reservation.objects.select_related("stock_item").all():
+        writer.writerow(["Reservation", r.pickup_code, r.stock_item.store_name, r.status])
+
+    return response
